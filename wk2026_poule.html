@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WK 2026 Poule</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --or: #E8611A;
+  --or2: #c44f10;
+  --or-licht: #FEF0E7;
+  --or-mid: #F7A97A;
+  --donker: #0E0E1A;
+  --donker2: #1C1C30;
+  --wit: #FFFFFF;
+  --grijs: #F4F4F6;
+  --grijs2: #E8E8EE;
+  --tekst: #1C1C2E;
+  --sub: #6B6B8A;
+  --goud: #F5C842;
+  --zilver: #B8C4D0;
+  --brons: #CD7F4B;
+  --groen: #1FAA6B;
+  --rood: #E83636;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Barlow',sans-serif;background:#F0F0F5;color:var(--tekst);min-height:100vh;}
+/* Header */
+.header{background:var(--donker);color:var(--wit);padding:0;position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.4);}
+.header-inner{display:flex;align-items:center;padding:0 1.5rem;gap:1.5rem;height:56px;}
+.logo{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1.35rem;letter-spacing:.03em;color:var(--wit);white-space:nowrap;}
+.logo span{color:var(--or);}
+.nav{display:flex;gap:0;margin-left:auto;}
+.nav button{background:none;border:none;color:rgba(255,255,255,.55);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase;padding:.5rem 1rem;cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;height:56px;}
+.nav button:hover{color:var(--wit);}
+.nav button.active{color:var(--or);border-bottom-color:var(--or);}
+/* Main content */
+.content{max-width:960px;margin:0 auto;padding:1.5rem;}
+/* Cards */
+.card{background:var(--wit);border-radius:12px;padding:1.5rem;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:1rem;}
+.section-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:1.15rem;letter-spacing:.05em;text-transform:uppercase;color:var(--donker);margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;}
+.section-title::after{content:'';flex:1;height:2px;background:var(--grijs2);}
+/* Ranglijst */
+.ranglijst-table{width:100%;border-collapse:collapse;}
+.ranglijst-table th{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);text-align:left;padding:.5rem .75rem;border-bottom:2px solid var(--grijs2);}
+.ranglijst-table th.right{text-align:right;}
+.ranglijst-table td{padding:.65rem .75rem;border-bottom:1px solid var(--grijs);}
+.ranglijst-table tr:last-child td{border-bottom:none;}
+.ranglijst-table tr:hover td{background:var(--grijs);}
+.rank{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:1.2rem;width:40px;}
+.rank-1{color:var(--goud);}
+.rank-2{color:var(--zilver);}
+.rank-3{color:var(--brons);}
+.naam-cell{font-weight:600;font-size:1rem;}
+.pts-cell{text-align:right;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.1rem;color:var(--or);}
+.pts-sub{text-align:right;font-size:.85rem;color:var(--sub);}
+.ranglijst-table tr:nth-child(1) .pts-cell{font-size:1.3rem;}
+/* Groups in uitslagen */
+.group-block{margin-bottom:1.5rem;}
+.group-label{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.9rem;letter-spacing:.08em;text-transform:uppercase;background:var(--or);color:var(--wit);padding:.3rem .75rem;display:inline-block;border-radius:4px;margin-bottom:.5rem;}
+.match-row{display:grid;grid-template-columns:1fr auto 40px 20px 40px auto 1fr;align-items:center;gap:.35rem;padding:.45rem .75rem;border-radius:8px;background:var(--grijs);margin-bottom:.3rem;}
+.match-team{font-weight:600;font-size:.9rem;}
+.match-team.right{text-align:right;}
+.match-input{width:40px;text-align:center;border:2px solid var(--grijs2);border-radius:6px;padding:.3rem 0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;background:var(--wit);}
+.match-input:focus{outline:none;border-color:var(--or);background:#fff9f5;}
+.match-dash{text-align:center;color:var(--sub);font-weight:700;}
+/* Deelnemers */
+.deelnemers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.75rem;margin-bottom:1rem;}
+.deelnemer-card{background:var(--grijs);border-radius:10px;padding:1rem;cursor:pointer;border:2px solid transparent;transition:all .15s;}
+.deelnemer-card:hover{border-color:var(--or-mid);background:var(--or-licht);}
+.deelnemer-naam{font-weight:700;font-size:.95rem;margin-bottom:.25rem;}
+.deelnemer-stats{font-size:.8rem;color:var(--sub);}
+.add-btn{background:var(--or);color:var(--wit);border:none;border-radius:8px;padding:.65rem 1.25rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.05em;cursor:pointer;display:flex;align-items:center;gap:.4rem;transition:background .2s;}
+.add-btn:hover{background:var(--or2);}
+.btn{border:none;border-radius:6px;padding:.5rem 1rem;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.9rem;letter-spacing:.04em;cursor:pointer;transition:all .15s;}
+.btn-primary{background:var(--or);color:var(--wit);}
+.btn-primary:hover{background:var(--or2);}
+.btn-secondary{background:var(--grijs2);color:var(--tekst);}
+.btn-secondary:hover{background:var(--zilver);}
+.btn-danger{background:#FFE9E9;color:var(--rood);}
+.btn-danger:hover{background:var(--rood);color:var(--wit);}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto;}
+.modal{background:var(--wit);border-radius:14px;width:100%;max-width:700px;margin:auto;overflow:hidden;}
+.modal-header{background:var(--donker);color:var(--wit);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;}
+.modal-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:1.1rem;letter-spacing:.04em;}
+.modal-close{background:none;border:none;color:rgba(255,255,255,.7);font-size:1.5rem;cursor:pointer;line-height:1;}
+.modal-close:hover{color:var(--wit);}
+.modal-body{padding:1.25rem 1.5rem;max-height:calc(100vh - 120px);overflow-y:auto;}
+.modal-footer{padding:1rem 1.5rem;border-top:1px solid var(--grijs2);display:flex;gap:.75rem;justify-content:flex-end;}
+/* Form elements */
+.field{margin-bottom:1rem;}
+.field label{display:block;font-size:.82rem;font-weight:600;color:var(--sub);letter-spacing:.04em;text-transform:uppercase;margin-bottom:.3rem;}
+.field input,.field select{width:100%;border:2px solid var(--grijs2);border-radius:7px;padding:.5rem .75rem;font-family:'Barlow',sans-serif;font-size:.9rem;transition:border .2s;}
+.field input:focus,.field select:focus{outline:none;border-color:var(--or);}
+/* Modal tabs */
+.modal-tabs{display:flex;gap:0;border-bottom:2px solid var(--grijs2);margin-bottom:1rem;overflow-x:auto;}
+.modal-tab{background:none;border:none;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;padding:.5rem .9rem;cursor:pointer;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;}
+.modal-tab.active{color:var(--or);border-bottom-color:var(--or);}
+/* Match prediction in modal */
+.pred-match{display:grid;grid-template-columns:1fr 36px 16px 36px;align-items:center;gap:.3rem;padding:.4rem .6rem;border-radius:6px;background:var(--grijs);margin-bottom:.25rem;}
+.pred-match .team-name{font-size:.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pred-input{width:36px;text-align:center;border:2px solid var(--grijs2);border-radius:5px;padding:.2rem 0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.95rem;}
+.pred-input:focus{outline:none;border-color:var(--or);}
+.pred-dash{text-align:center;color:var(--sub);font-size:.9rem;}
+/* Stand predictie */
+.stand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem;margin-bottom:.5rem;}
+.stand-group{background:var(--grijs);border-radius:8px;padding:.75rem;}
+.stand-group-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.85rem;color:var(--or);margin-bottom:.5rem;}
+.stand-row{display:grid;grid-template-columns:24px 1fr;align-items:center;gap:.4rem;margin-bottom:.3rem;}
+.stand-pos{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.85rem;color:var(--sub);}
+.stand-select{width:100%;border:1.5px solid var(--grijs2);border-radius:5px;padding:.2rem .4rem;font-size:.82rem;font-family:'Barlow',sans-serif;background:var(--wit);}
+.stand-select:focus{outline:none;border-color:var(--or);}
+/* KO round */
+.ko-round-header{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.95rem;color:var(--donker);margin:1rem 0 .5rem;padding:.3rem .75rem;background:var(--or-licht);border-left:4px solid var(--or);border-radius:0 6px 6px 0;}
+.ko-match-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.5rem;padding:.35rem .6rem;background:var(--grijs);border-radius:6px;margin-bottom:.25rem;}
+.ko-label{font-size:.85rem;color:var(--sub);}
+.ko-input{border:1.5px solid var(--grijs2);border-radius:5px;padding:.25rem .5rem;font-size:.85rem;width:160px;}
+.ko-input:focus{outline:none;border-color:var(--or);}
+/* Bonus */
+.bonus-row{display:grid;grid-template-columns:auto 1fr;gap:.5rem;align-items:start;padding:.5rem .6rem;background:var(--grijs);border-radius:6px;margin-bottom:.3rem;}
+.bonus-pts{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.85rem;color:var(--groen);background:rgba(31,170,107,.12);padding:.15rem .4rem;border-radius:4px;white-space:nowrap;}
+.bonus-q{font-size:.85rem;margin-bottom:.3rem;}
+.bonus-input{border:1.5px solid var(--grijs2);border-radius:5px;padding:.25rem .5rem;font-size:.85rem;width:100%;}
+.bonus-input:focus{outline:none;border-color:var(--or);}
+/* Upload zone */
+.upload-zone{border:2px dashed var(--grijs2);border-radius:10px;padding:1.5rem;text-align:center;cursor:pointer;transition:all .2s;}
+.upload-zone:hover{border-color:var(--or);background:var(--or-licht);}
+.upload-zone input{display:none;}
+.upload-icon{font-size:2rem;margin-bottom:.5rem;}
+.upload-text{font-size:.9rem;color:var(--sub);}
+/* Score badges */
+.badge{display:inline-flex;align-items:center;gap:.25rem;font-family:'Barlow Condensed',sans-serif;font-size:.8rem;font-weight:700;padding:.15rem .45rem;border-radius:4px;}
+.badge-exact{background:#D4EDDA;color:#1a6e3a;}
+.badge-goed{background:#FFF3CD;color:#856404;}
+.badge-fout{background:#F8D7DA;color:#721c24;}
+/* Empty state */
+.empty{text-align:center;padding:3rem 1rem;color:var(--sub);}
+.empty-icon{font-size:3rem;margin-bottom:1rem;}
+.empty-text{font-size:1rem;}
+/* Points row highlight */
+.pt-bar{height:4px;border-radius:2px;background:var(--grijs2);margin-top:.25rem;overflow:hidden;}
+.pt-bar-fill{height:100%;background:var(--or);border-radius:2px;transition:width .5s;}
+/* Inline help */
+.help-text{font-size:.8rem;color:var(--sub);margin-top:.25rem;}
+/* Responsive */
+@media(max-width:600px){
+  .header-inner{padding:0 1rem;}
+  .logo{font-size:1.1rem;}
+  .nav button{padding:.5rem .6rem;font-size:.8rem;}
+  .content{padding:1rem;}
+  .match-row{grid-template-columns:1fr 36px 16px 36px 1fr;gap:.2rem;}
+  .stand-grid{grid-template-columns:1fr 1fr;}
+}
+/* Standen uitslagen */
+.standen-uitslagen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.75rem;}
+.su-group{background:var(--grijs);border-radius:8px;padding:.75rem;}
+.su-group-title{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.85rem;color:var(--or);margin-bottom:.5rem;}
+.su-row{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:.3rem;margin-bottom:.3rem;}
+.su-pos{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.8rem;color:var(--sub);}
+.su-select{width:100%;border:1.5px solid var(--grijs2);border-radius:5px;padding:.2rem .35rem;font-size:.8rem;font-family:'Barlow',sans-serif;background:var(--wit);}
+.su-select:focus{outline:none;border-color:var(--or);}
+/* Points breakdown tooltip */
+.pts-breakdown{font-size:.75rem;color:var(--sub);}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="logo">⚽ WK <span>2026</span> POULE</div>
+    <nav class="nav">
+      <button class="active" onclick="showTab('ranglijst')">🏆 Ranglijst</button>
+      <button onclick="showTab('uitslagen')">⚽ Uitslagen</button>
+      <button onclick="showTab('deelnemers')">👥 Deelnemers</button>
+    </nav>
+  </div>
+</div>
+
+<div class="content">
+  <!-- RANGLIJST -->
+  <div id="tab-ranglijst">
+    <div class="card">
+      <div class="section-title">🏆 Ranglijst</div>
+      <div id="ranglijst-content"></div>
+    </div>
+  </div>
+
+  <!-- UITSLAGEN -->
+  <div id="tab-uitslagen" style="display:none">
+    <div class="card">
+      <div class="section-title">⚽ Poulefase uitslagen</div>
+      <p class="help-text" style="margin-bottom:1rem">Vul hier de werkelijke uitslagen in naarmate wedstrijden gespeeld worden. De ranglijst wordt automatisch bijgewerkt.</p>
+      <div id="uitslagen-poulefase"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">📊 Poule eindstanden</div>
+      <div id="uitslagen-standen"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🏆 Knock-out fase</div>
+      <div id="uitslagen-knockout"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">🎯 Bonusvragen — juiste antwoorden</div>
+      <div id="uitslagen-bonus"></div>
+    </div>
+  </div>
+
+  <!-- DEELNEMERS -->
+  <div id="tab-deelnemers" style="display:none">
+    <div class="card">
+      <div class="section-title">👥 Deelnemers</div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <button class="add-btn" onclick="openDeelnemerModal()">+ Deelnemer toevoegen</button>
+        <label class="add-btn" style="background:var(--donker2)">
+          📁 Excel importeren
+          <input type="file" accept=".xlsx,.xls" onchange="importExcel(event)" style="display:none">
+        </label>
+      </div>
+      <div id="deelnemers-grid" class="deelnemers-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Deelnemer toevoegen/bewerken -->
+<div id="modal-deelnemer" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-deelnemer-title">Deelnemer toevoegen</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Naam deelnemer</label>
+        <input type="text" id="modal-naam" placeholder="Voornaam Achternaam">
+      </div>
+      <div class="modal-tabs">
+        <button class="modal-tab active" onclick="switchModalTab('poulefase')">⚽ Poulefase</button>
+        <button class="modal-tab" onclick="switchModalTab('standen')">📊 Standen</button>
+        <button class="modal-tab" onclick="switchModalTab('knockout')">🏆 Knock-out</button>
+        <button class="modal-tab" onclick="switchModalTab('bonus')">🎯 Bonus</button>
+      </div>
+      <div id="modal-poulefase"></div>
+      <div id="modal-standen" style="display:none"></div>
+      <div id="modal-knockout" style="display:none"></div>
+      <div id="modal-bonus" style="display:none"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="modal-delete-btn" onclick="deleteDeelnemer()" style="display:none;margin-right:auto">Verwijderen</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Annuleren</button>
+      <button class="btn btn-primary" onclick="saveDeelnemer()">Opslaan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// DATA
+// =========================================================
+const GROEPEN = {
+  A:['Mexico','Zuid-Afrika','Zuid-Korea','Tsjechië'],
+  B:['Canada','Bosnië-Herzegovina','Qatar','Zwitserland'],
+  C:['Brazilië','Marokko','Haïti','Schotland'],
+  D:['VS','Paraguay','Australië','Turkije'],
+  E:['Duitsland','Curaçao','Ivoorkust','Ecuador'],
+  F:['Nederland','Japan','Zweden','Tunesië'],
+  G:['België','Egypte','Iran','Nieuw-Zeeland'],
+  H:['Spanje','Kaapverdië','Saoedi-Arabië','Uruguay'],
+  I:['Frankrijk','Senegal','Irak','Noorwegen'],
+  J:['Argentinië','Algerije','Oostenrijk','Jordanië'],
+  K:['Portugal','DR Congo','Oezbekistan','Colombia'],
+  L:['Engeland','Kroatië','Ghana','Panama'],
+};
+
+// Generate matches (6 per group)
+const WEDSTRIJDEN = [];
+const PAIRS = [[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
+let matchId = 1;
+for(const [g, teams] of Object.entries(GROEPEN)){
+  for(const [a,b] of PAIRS){
+    WEDSTRIJDEN.push({id:matchId++, groep:g, thuis:teams[a], uit:teams[b]});
+  }
+}
+
+const KO_SLOTS = [
+  {id:'r32_1',ronde:'Zestiende finales',label:'Winnaar Groep A vs 2e Groep B',pts:2},
+  {id:'r32_2',ronde:'Zestiende finales',label:'Winnaar Groep C vs 2e Groep D',pts:2},
+  {id:'r32_3',ronde:'Zestiende finales',label:'Winnaar Groep E vs 2e Groep F',pts:2},
+  {id:'r32_4',ronde:'Zestiende finales',label:'Winnaar Groep G vs 2e Groep H',pts:2},
+  {id:'r32_5',ronde:'Zestiende finales',label:'Winnaar Groep I vs 2e Groep J',pts:2},
+  {id:'r32_6',ronde:'Zestiende finales',label:'Winnaar Groep K vs 2e Groep L',pts:2},
+  {id:'r32_7',ronde:'Zestiende finales',label:'Winnaar Groep B vs 2e Groep A',pts:2},
+  {id:'r32_8',ronde:'Zestiende finales',label:'Winnaar Groep D vs 2e Groep C',pts:2},
+  {id:'r32_9',ronde:'Zestiende finales',label:'Winnaar Groep F vs 2e Groep E',pts:2},
+  {id:'r32_10',ronde:'Zestiende finales',label:'Winnaar Groep H vs 2e Groep G',pts:2},
+  {id:'r32_11',ronde:'Zestiende finales',label:'Winnaar Groep J vs 2e Groep I',pts:2},
+  {id:'r32_12',ronde:'Zestiende finales',label:'Winnaar Groep L vs 2e Groep K',pts:2},
+  {id:'r32_13',ronde:'Zestiende finales',label:'Beste nr.3 (1)',pts:2},
+  {id:'r32_14',ronde:'Zestiende finales',label:'Beste nr.3 (2)',pts:2},
+  {id:'r32_15',ronde:'Zestiende finales',label:'Beste nr.3 (3)',pts:2},
+  {id:'r32_16',ronde:'Zestiende finales',label:'Beste nr.3 (4)',pts:2},
+  {id:'r16_1',ronde:'Achtste finales',label:'Match 1',pts:4},
+  {id:'r16_2',ronde:'Achtste finales',label:'Match 2',pts:4},
+  {id:'r16_3',ronde:'Achtste finales',label:'Match 3',pts:4},
+  {id:'r16_4',ronde:'Achtste finales',label:'Match 4',pts:4},
+  {id:'r16_5',ronde:'Achtste finales',label:'Match 5',pts:4},
+  {id:'r16_6',ronde:'Achtste finales',label:'Match 6',pts:4},
+  {id:'r16_7',ronde:'Achtste finales',label:'Match 7',pts:4},
+  {id:'r16_8',ronde:'Achtste finales',label:'Match 8',pts:4},
+  {id:'qf_1',ronde:'Kwartfinales',label:'Kwartfinale 1',pts:6},
+  {id:'qf_2',ronde:'Kwartfinales',label:'Kwartfinale 2',pts:6},
+  {id:'qf_3',ronde:'Kwartfinales',label:'Kwartfinale 3',pts:6},
+  {id:'qf_4',ronde:'Kwartfinales',label:'Kwartfinale 4',pts:6},
+  {id:'sf_1',ronde:'Halve finales',label:'Halve finale 1',pts:8},
+  {id:'sf_2',ronde:'Halve finales',label:'Halve finale 2',pts:8},
+  {id:'third',ronde:'3e plek',label:'Winnaar 3e-plek wedstrijd',pts:5},
+  {id:'finalist',ronde:'Finale',label:'WK-finalist (runner-up)',pts:8},
+  {id:'winnaar',ronde:'Finale',label:'🏆 WK-WINNAAR',pts:15},
+];
+
+const BONUS_VRAGEN = [
+  {id:'topscorer',tekst:'Wie wordt topscorer van het WK 2026?',pts:10},
+  {id:'topscorer_nl',tekst:'Wie wordt topscorer van Nederland?',pts:8},
+  {id:'gouden_bal',tekst:'Wie wint de Gouden Bal (beste speler)?',pts:5},
+  {id:'gouden_handschoen',tekst:'Wie wint de Gouden Handschoen (beste keeper)?',pts:5},
+  {id:'beste_jong',tekst:'Wie wint Beste Jonge Speler award?',pts:5},
+  {id:'meeste_goals',tekst:'Welk land scoort de meeste goals in de groepsfase?',pts:5},
+  {id:'minste_goals',tekst:'Welk land scoort de minste goals in de groepsfase?',pts:5},
+  {id:'meeste_geel',tekst:'Welk land krijgt de meeste gele kaarten?',pts:5},
+  {id:'meeste_eigen',tekst:'Welk land maakt het meeste eigen doelpunten?',pts:5},
+  {id:'nl_ver',tekst:'Hoe ver komt Nederland? (Groepsfase/R32/R16/KF/HF/3e/Finale/Winnaar)',pts:5},
+  {id:'nl_goals',tekst:'Hoeveel goals scoort Nederland in totaal?',pts:5},
+  {id:'nl_achtste',tekst:'Haalt Nederland de achtste finales? (Ja/Nee)',pts:5},
+  {id:'total_goals',tekst:'Hoeveel goals worden er totaal gescoord in de groepsfase?',pts:5},
+  {id:'meeste_goals_wedstrijd',tekst:'Welke groepswedstrijd eindigt met de meeste goals?',pts:5},
+  {id:'verrassing_uit',tekst:'Welk land sneuvelt als grootste verrassing in de groepsfase?',pts:5},
+  {id:'verrassing_ver',tekst:'Welk land is de toernooiverrassing (ver komen als underdog)?',pts:5},
+  {id:'eerste_hattrick',tekst:'In welke ronde van de groepsfase valt het eerste hattrick? (1, 2 of 3)',pts:3},
+  {id:'meeste_gelijkspelen',tekst:'Zijn er meer dan 15 gelijkspelen in de groepsfase? (Ja/Nee)',pts:3},
+  {id:'ontslagen_coach',tekst:'Welke bondscoach wordt als eerste ontslagen ná het WK?',pts:5},
+  {id:'penalty_count',tekst:'Hoeveel penalty\'s worden gescoord in de knock-outfase (incl. shoot-outs)?',pts:5},
+];
+
+// =========================================================
+// STATE
+// =========================================================
+let state = {
+  deelnemers: [], // [{id, naam, poulefase:{matchId:{h,a}}, standen:{g_pos:team}, knockout:{slotId:team}, bonus:{qId:antwoord}}]
+  uitslagen: {
+    poulefase: {}, // {matchId: {h, a}}
+    standen: {},   // {groep_pos: team}
+    knockout: {},  // {slotId: team}
+    bonus: {}      // {qId: antwoord}
+  }
+};
+let editingId = null;
+let currentModalTab = 'poulefase';
+
+function loadState(){
+  try{
+    const s = localStorage.getItem('wk2026_state');
+    if(s) state = JSON.parse(s);
+  }catch(e){}
+}
+function saveState(){
+  localStorage.setItem('wk2026_state', JSON.stringify(state));
+}
+loadState();
+
+// =========================================================
+// SCORING
+// =========================================================
+function calcPoulefasePts(pred, echt){
+  if(!echt || echt.h==='' || echt.h===null || echt.h===undefined) return 0;
+  if(!pred || pred.h==='' || pred.h===null || pred.h===undefined) return 0;
+  const rh=parseInt(echt.h), ra=parseInt(echt.a), ph=parseInt(pred.h), pa=parseInt(pred.a);
+  if(isNaN(rh)||isNaN(ra)||isNaN(ph)||isNaN(pa)) return 0;
+  if(rh===ph && ra===pa) return 5;
+  const rSign=Math.sign(rh-ra), pSign=Math.sign(ph-pa);
+  if(rSign===pSign) return 3;
+  return 0;
+}
+
+function calcStandenPts(pred, echt){
+  if(!echt||!pred) return 0;
+  return pred.trim().toLowerCase()===echt.trim().toLowerCase() ? 1 : 0;
+}
+
+function calcKoPts(pred, echt, pts){
+  if(!echt||!pred) return 0;
+  return pred.trim().toLowerCase()===echt.trim().toLowerCase() ? pts : 0;
+}
+
+function calcBonusPts(pred, echt, pts){
+  if(!echt||!pred) return 0;
+  return pred.trim().toLowerCase()===echt.trim().toLowerCase() ? pts : 0;
+}
+
+function calcTotal(d){
+  let poulefase=0, standen=0, knockout=0, bonus=0;
+  for(const w of WEDSTRIJDEN){
+    const pred=(d.poulefase||{})[w.id];
+    const echt=state.uitslagen.poulefase[w.id];
+    poulefase+=calcPoulefasePts(pred,echt);
+  }
+  for(const g of Object.keys(GROEPEN)){
+    for(let p=1;p<=4;p++){
+      const key=`${g}_${p}`;
+      const pred=((d.standen)||{})[key];
+      const echt=state.uitslagen.standen[key];
+      standen+=calcStandenPts(pred,echt);
+    }
+  }
+  for(const slot of KO_SLOTS){
+    const pred=((d.knockout)||{})[slot.id];
+    const echt=state.uitslagen.knockout[slot.id];
+    knockout+=calcKoPts(pred,echt,slot.pts);
+  }
+  for(const q of BONUS_VRAGEN){
+    const pred=((d.bonus)||{})[q.id];
+    const echt=state.uitslagen.bonus[q.id];
+    bonus+=calcBonusPts(pred,echt,q.pts);
+  }
+  return {poulefase,standen,knockout,bonus,totaal:poulefase+standen+knockout+bonus};
+}
+
+// =========================================================
+// RANGLIJST
+// =========================================================
+function renderRanglijst(){
+  const el=document.getElementById('ranglijst-content');
+  if(!state.deelnemers.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon">⚽</div><div class="empty-text">Nog geen deelnemers toegevoegd.<br>Ga naar <b>Deelnemers</b> om te beginnen.</div></div>`;
+    return;
+  }
+  const ranked=state.deelnemers.map(d=>({...d,...calcTotal(d)})).sort((a,b)=>b.totaal-a.totaal);
+  const maxPts=ranked[0]?.totaal||1;
+  let html=`<table class="ranglijst-table"><thead><tr>
+    <th>#</th><th>Naam</th>
+    <th class="right">Poule</th><th class="right">Stand</th><th class="right">K.O.</th><th class="right">Bonus</th>
+    <th class="right">Totaal</th></tr></thead><tbody>`;
+  ranked.forEach((d,i)=>{
+    const rankClass=i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'';
+    html+=`<tr onclick="openDeelnemerModal('${d.id}')">
+      <td class="rank ${rankClass}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
+      <td class="naam-cell">${esc(d.naam)}</td>
+      <td class="pts-sub">${d.poulefase}</td>
+      <td class="pts-sub">${d.standen}</td>
+      <td class="pts-sub">${d.knockout}</td>
+      <td class="pts-sub">${d.bonus}</td>
+      <td class="pts-cell">${d.totaal}</td>
+    </tr>`;
+  });
+  html+=`</tbody></table>`;
+  el.innerHTML=html;
+}
+
+// =========================================================
+// UITSLAGEN
+// =========================================================
+function renderUitslagen(){
+  renderUitslagenPoulefase();
+  renderUitslagenStanden();
+  renderUitslagenKnockout();
+  renderUitslagenBonus();
+}
+
+function renderUitslagenPoulefase(){
+  const el=document.getElementById('uitslagen-poulefase');
+  let html='';
+  let prevGroup='';
+  for(const w of WEDSTRIJDEN){
+    if(w.groep!==prevGroup){
+      if(prevGroup) html+='</div>';
+      html+=`<div class="group-block"><span class="group-label">Groep ${w.groep}</span>`;
+      prevGroup=w.groep;
+    }
+    const u=state.uitslagen.poulefase[w.id]||{};
+    html+=`<div class="match-row">
+      <span class="match-team right">${esc(w.thuis)}</span>
+      <input class="match-input" type="number" min="0" max="20" placeholder="—" value="${u.h??''}" onchange="setUitslagPoulefase(${w.id},'h',this.value)" oninput="setUitslagPoulefase(${w.id},'h',this.value)">
+      <span class="match-dash">–</span>
+      <input class="match-input" type="number" min="0" max="20" placeholder="—" value="${u.a??''}" onchange="setUitslagPoulefase(${w.id},'a',this.value)" oninput="setUitslagPoulefase(${w.id},'a',this.value)">
+      <span class="match-team">${esc(w.uit)}</span>
+    </div>`;
+  }
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+function setUitslagPoulefase(id,side,val){
+  if(!state.uitslagen.poulefase[id]) state.uitslagen.poulefase[id]={};
+  state.uitslagen.poulefase[id][side]=val===''?'':parseInt(val);
+  saveState();
+  renderRanglijst();
+}
+
+function renderUitslagenStanden(){
+  const el=document.getElementById('uitslagen-standen');
+  let html='<div class="standen-uitslagen-grid">';
+  for(const [g,teams] of Object.entries(GROEPEN)){
+    html+=`<div class="su-group"><div class="su-group-title">Groep ${g}</div>`;
+    for(let p=1;p<=4;p++){
+      const key=`${g}_${p}`;
+      const val=state.uitslagen.standen[key]||'';
+      html+=`<div class="su-row"><span class="su-pos">${p}.</span>
+        <select class="su-select" onchange="setUitslagStand('${key}',this.value)">
+          <option value="">—</option>
+          ${teams.map(t=>`<option value="${t}" ${val===t?'selected':''}>${t}</option>`).join('')}
+        </select></div>`;
+    }
+    html+='</div>';
+  }
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+function setUitslagStand(key,val){
+  state.uitslagen.standen[key]=val;
+  saveState();
+  renderRanglijst();
+}
+
+function renderUitslagenKnockout(){
+  const el=document.getElementById('uitslagen-knockout');
+  const allTeams=Object.values(GROEPEN).flat();
+  let html='';
+  let prevRonde='';
+  for(const slot of KO_SLOTS){
+    if(slot.ronde!==prevRonde){
+      html+=`<div class="ko-round-header">${slot.ronde} <span style="font-weight:400;font-size:.8rem;color:var(--sub)">(${slot.pts} pts)</span></div>`;
+      prevRonde=slot.ronde;
+    }
+    const val=state.uitslagen.knockout[slot.id]||'';
+    html+=`<div class="ko-match-row"><span class="ko-label">${esc(slot.label)}</span>
+      <input class="ko-input" type="text" placeholder="teamnaam" value="${esc(val)}" list="all-teams-${slot.id}" oninput="setUitslagKo('${slot.id}',this.value)">
+      <datalist id="all-teams-${slot.id}">${allTeams.map(t=>`<option value="${t}">`).join('')}</datalist>
+    </div>`;
+  }
+  el.innerHTML=html;
+}
+
+function setUitslagKo(id,val){
+  state.uitslagen.knockout[id]=val;
+  saveState();
+  renderRanglijst();
+}
+
+function renderUitslagenBonus(){
+  const el=document.getElementById('uitslagen-bonus');
+  let html='';
+  for(const q of BONUS_VRAGEN){
+    const val=state.uitslagen.bonus[q.id]||'';
+    html+=`<div class="bonus-row">
+      <span class="bonus-pts">${q.pts}pts</span>
+      <div><div class="bonus-q">${esc(q.tekst)}</div>
+      <input class="bonus-input" type="text" placeholder="Antwoord..." value="${esc(val)}" oninput="setUitslagBonus('${q.id}',this.value)"></div>
+    </div>`;
+  }
+  el.innerHTML=html;
+}
+
+function setUitslagBonus(id,val){
+  state.uitslagen.bonus[id]=val;
+  saveState();
+  renderRanglijst();
+}
+
+// =========================================================
+// DEELNEMERS
+// =========================================================
+function renderDeelnemers(){
+  const el=document.getElementById('deelnemers-grid');
+  if(!state.deelnemers.length){
+    el.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">👥</div><div class="empty-text">Nog geen deelnemers. Voeg ze toe of importeer een Excel.</div></div>`;
+    return;
+  }
+  el.innerHTML=state.deelnemers.map(d=>{
+    const {totaal,poulefase}=calcTotal(d);
+    const filled=Object.keys(d.poulefase||{}).length;
+    return `<div class="deelnemer-card" onclick="openDeelnemerModal('${d.id}')">
+      <div class="deelnemer-naam">${esc(d.naam)}</div>
+      <div class="deelnemer-stats">${filled}/72 wedstrijden · ${totaal} pts</div>
+    </div>`;
+  }).join('');
+}
+
+// =========================================================
+// MODAL
+// =========================================================
+let tempData={naam:'',poulefase:{},standen:{},knockout:{},bonus:{}};
+
+function openDeelnemerModal(id=null){
+  editingId=id;
+  if(id){
+    const d=state.deelnemers.find(x=>x.id===id);
+    if(!d) return;
+    tempData={naam:d.naam,poulefase:{...d.poulefase||{}},standen:{...d.standen||{}},knockout:{...d.knockout||{}},bonus:{...d.bonus||{}}};
+    document.getElementById('modal-deelnemer-title').textContent='Voorspellingen bewerken';
+    document.getElementById('modal-delete-btn').style.display='';
+  } else {
+    tempData={naam:'',poulefase:{},standen:{},knockout:{},bonus:{}};
+    document.getElementById('modal-deelnemer-title').textContent='Deelnemer toevoegen';
+    document.getElementById('modal-delete-btn').style.display='none';
+  }
+  document.getElementById('modal-naam').value=tempData.naam;
+  switchModalTab('poulefase');
+  document.getElementById('modal-deelnemer').style.display='flex';
+}
+
+function closeModal(){
+  document.getElementById('modal-deelnemer').style.display='none';
+  editingId=null;
+}
+
+function switchModalTab(tab){
+  currentModalTab=tab;
+  document.querySelectorAll('.modal-tab').forEach(b=>{
+    b.classList.toggle('active',b.getAttribute('onclick').includes(`'${tab}'`));
+  });
+  ['poulefase','standen','knockout','bonus'].forEach(t=>{
+    document.getElementById(`modal-${t}`).style.display=t===tab?'':'none';
+  });
+  if(tab==='poulefase') renderModalPoulefase();
+  if(tab==='standen') renderModalStanden();
+  if(tab==='knockout') renderModalKnockout();
+  if(tab==='bonus') renderModalBonus();
+}
+
+function renderModalPoulefase(){
+  const el=document.getElementById('modal-poulefase');
+  let html='';
+  let prevGroup='';
+  for(const w of WEDSTRIJDEN){
+    if(w.groep!==prevGroup){
+      if(prevGroup) html+='</div>';
+      html+=`<div style="margin-bottom:.5rem"><div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.82rem;letter-spacing:.06em;color:var(--or);margin:.75rem 0 .35rem">GROEP ${w.groep}</div>`;
+      prevGroup=w.groep;
+    }
+    const p=tempData.poulefase[w.id]||{};
+    html+=`<div class="pred-match">
+      <span class="team-name">${esc(w.thuis)}</span>
+      <input class="pred-input" type="number" min="0" max="20" placeholder="—" value="${p.h??''}" oninput="tempData.poulefase[${w.id}]={...(tempData.poulefase[${w.id}]||{}),h:this.value===''?'':parseInt(this.value)}">
+      <span class="pred-dash">–</span>
+      <input class="pred-input" type="number" min="0" max="20" placeholder="—" value="${p.a??''}" oninput="tempData.poulefase[${w.id}]={...(tempData.poulefase[${w.id}]||{}),a:this.value===''?'':parseInt(this.value)}">
+    </div>`;
+  }
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+function renderModalStanden(){
+  const el=document.getElementById('modal-standen');
+  let html='<div class="stand-grid">';
+  for(const [g,teams] of Object.entries(GROEPEN)){
+    html+=`<div class="stand-group"><div class="stand-group-title">Groep ${g}</div>`;
+    for(let p=1;p<=4;p++){
+      const key=`${g}_${p}`;
+      const val=tempData.standen[key]||'';
+      const pLabel=p===1?'🥇':p===2?'🥈':p===3?'🥉':'4.';
+      html+=`<div class="stand-row"><span class="stand-pos">${pLabel}</span>
+        <select class="stand-select" onchange="tempData.standen['${key}']=this.value">
+          <option value="">—</option>
+          ${teams.map(t=>`<option value="${t}" ${val===t?'selected':''}>${t}</option>`).join('')}
+        </select></div>`;
+    }
+    html+='</div>';
+  }
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+function renderModalKnockout(){
+  const el=document.getElementById('modal-knockout');
+  const allTeams=Object.values(GROEPEN).flat();
+  let html='';
+  let prevRonde='';
+  for(const slot of KO_SLOTS){
+    if(slot.ronde!==prevRonde){
+      html+=`<div class="ko-round-header">${slot.ronde} <span style="font-weight:400;font-size:.8rem;color:var(--sub)">(${slot.pts} pts)</span></div>`;
+      prevRonde=slot.ronde;
+    }
+    const val=tempData.knockout[slot.id]||'';
+    html+=`<div class="ko-match-row"><span class="ko-label">${esc(slot.label)}</span>
+      <input class="ko-input" type="text" placeholder="teamnaam" value="${esc(val)}" list="pred-teams-${slot.id}" oninput="tempData.knockout['${slot.id}']=this.value">
+      <datalist id="pred-teams-${slot.id}">${allTeams.map(t=>`<option value="${t}">`).join('')}</datalist>
+    </div>`;
+  }
+  el.innerHTML=html;
+}
+
+function renderModalBonus(){
+  const el=document.getElementById('modal-bonus');
+  let html='';
+  for(const q of BONUS_VRAGEN){
+    const val=tempData.bonus[q.id]||'';
+    html+=`<div class="bonus-row">
+      <span class="bonus-pts">${q.pts}pts</span>
+      <div><div class="bonus-q">${esc(q.tekst)}</div>
+      <input class="bonus-input" type="text" placeholder="Antwoord..." value="${esc(val)}" oninput="tempData.bonus['${q.id}']=this.value"></div>
+    </div>`;
+  }
+  el.innerHTML=html;
+}
+
+function saveDeelnemer(){
+  const naam=document.getElementById('modal-naam').value.trim();
+  if(!naam){alert('Vul een naam in.');return;}
+  if(editingId){
+    const idx=state.deelnemers.findIndex(d=>d.id===editingId);
+    if(idx>=0) state.deelnemers[idx]={...state.deelnemers[idx],...tempData,naam};
+  } else {
+    state.deelnemers.push({id:'d_'+Date.now(),naam,...tempData});
+  }
+  saveState();
+  renderAll();
+  closeModal();
+}
+
+function deleteDeelnemer(){
+  if(!editingId) return;
+  if(!confirm('Weet je zeker dat je deze deelnemer wilt verwijderen?')) return;
+  state.deelnemers=state.deelnemers.filter(d=>d.id!==editingId);
+  saveState();
+  renderAll();
+  closeModal();
+}
+
+// =========================================================
+// EXCEL IMPORT (SheetJS)
+// =========================================================
+function importExcel(event){
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const data=new Uint8Array(e.target.result);
+      const wb=XLSX.read(data,{type:'array'});
+      // Try to read participant name from Instructies tab, cell C{last name row}
+      // Or fall back to filename
+      let naam=file.name.replace(/\.xlsx?$/i,'').replace(/_/g,' ');
+      // Read from "📋 Instructies" sheet if present
+      const instrSheet=wb.Sheets['📋 Instructies']||wb.Sheets['Instructies'];
+      if(instrSheet){
+        // Naam is in row where we placed it - scan for a non-empty cell in column C after the last section
+        for(let r=25;r<=35;r++){
+          const cell=instrSheet[`C${r}`];
+          if(cell&&cell.v&&String(cell.v).trim()){
+            naam=String(cell.v).trim();
+            break;
+          }
+        }
+      }
+      // Read poulefase from "⚽ Poulefase" sheet
+      const pfSheet=wb.Sheets['⚽ Poulefase']||wb.Sheets['Poulefase'];
+      const poulefase={};
+      if(pfSheet){
+        // Matches start at row 5, home score col E (5), away score col G (7)
+        // But there are group headers interspersed
+        // Scan all rows from 5 to 200, check if col B has a number (match #)
+        const pfData=XLSX.utils.sheet_to_json(pfSheet,{header:1,defval:''});
+        for(let i=4;i<pfData.length;i++){
+          const row=pfData[i];
+          const matchNum=parseInt(row[1]);
+          if(!isNaN(matchNum)&&matchNum>=1&&matchNum<=72){
+            const mId=matchNum;
+            const h=row[4];
+            const a=row[6];
+            if(h!==''||a!==''){
+              poulefase[mId]={h:h===''?'':parseInt(h),a:a===''?'':parseInt(a)};
+            }
+          }
+        }
+      }
+      // Read standen from "📊 Poule Standen" sheet  
+      const standSheet=wb.Sheets['📊 Poule Standen']||wb.Sheets['Poule Standen'];
+      const standen={};
+      if(standSheet){
+        const sData=XLSX.utils.sheet_to_json(standSheet,{header:1,defval:''});
+        const groupKeys=Object.keys(GROEPEN);
+        let gIdx=0;
+        for(let i=0;i<sData.length&&gIdx<groupKeys.length*2;i++){
+          const row=sData[i];
+          // Look for position labels in col B and values in col C and col E and col F
+          if(row[1]&&String(row[1]).includes('1e')){
+            const g1=groupKeys[Math.floor(gIdx/2)*2]||'';
+            const g2=groupKeys[Math.floor(gIdx/2)*2+1]||'';
+            if(g1&&row[2]) standen[`${g1}_1`]=String(row[2]).trim();
+            if(g2&&row[5]) standen[`${g2}_1`]=String(row[5]).trim();
+          } else if(row[1]&&String(row[1]).includes('2e')){
+            const g1=groupKeys[Math.floor(gIdx/2)*2]||'';
+            const g2=groupKeys[Math.floor(gIdx/2)*2+1]||'';
+            if(g1&&row[2]) standen[`${g1}_2`]=String(row[2]).trim();
+            if(g2&&row[5]) standen[`${g2}_2`]=String(row[5]).trim();
+          } else if(row[1]&&String(row[1]).includes('3e')){
+            const g1=groupKeys[Math.floor(gIdx/2)*2]||'';
+            const g2=groupKeys[Math.floor(gIdx/2)*2+1]||'';
+            if(g1&&row[2]) standen[`${g1}_3`]=String(row[2]).trim();
+            if(g2&&row[5]) standen[`${g2}_3`]=String(row[5]).trim();
+          } else if(row[1]&&String(row[1]).includes('4e')){
+            const g1=groupKeys[Math.floor(gIdx/2)*2]||'';
+            const g2=groupKeys[Math.floor(gIdx/2)*2+1]||'';
+            if(g1&&row[2]) standen[`${g1}_4`]=String(row[2]).trim();
+            if(g2&&row[5]) standen[`${g2}_4`]=String(row[5]).trim();
+            gIdx+=2;
+          }
+        }
+      }
+      // Read knockout from "🏆 Knock-out Fase"
+      const koSheet=wb.Sheets['🏆 Knock-out Fase']||wb.Sheets['Knock-out Fase'];
+      const knockout={};
+      if(koSheet){
+        const koData=XLSX.utils.sheet_to_json(koSheet,{header:1,defval:''});
+        let slotIdx=0;
+        for(let i=0;i<koData.length&&slotIdx<KO_SLOTS.length;i++){
+          const row=koData[i];
+          if(row[3]&&String(row[3]).trim()){
+            // Check if col B has a match number
+            const n=parseInt(row[1]);
+            if(!isNaN(n)&&n>=1&&slotIdx<KO_SLOTS.length){
+              knockout[KO_SLOTS[slotIdx].id]=String(row[3]).trim();
+              slotIdx++;
+            }
+          }
+        }
+      }
+      // Read bonus from "🎯 Bonusvragen"
+      const bonusSheet=wb.Sheets['🎯 Bonusvragen']||wb.Sheets['Bonusvragen'];
+      const bonus={};
+      if(bonusSheet){
+        const bData=XLSX.utils.sheet_to_json(bonusSheet,{header:1,defval:''});
+        let qIdx=0;
+        for(let i=0;i<bData.length&&qIdx<BONUS_VRAGEN.length;i++){
+          const row=bData[i];
+          if(row[2]&&row[3]){
+            const v=String(row[3]).trim();
+            if(v&&v!=='') {
+              bonus[BONUS_VRAGEN[qIdx].id]=v;
+              qIdx++;
+            }
+          }
+        }
+      }
+      state.deelnemers.push({id:'d_'+Date.now(),naam,poulefase,standen,knockout,bonus});
+      saveState();
+      renderAll();
+      alert(`✅ ${naam} succesvol geïmporteerd!`);
+    } catch(err){
+      alert('Fout bij het lezen van het Excel-bestand. Controleer of het het juiste formaat heeft.\n'+err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value='';
+}
+
+// =========================================================
+// TABS
+// =========================================================
+function showTab(tab){
+  ['ranglijst','uitslagen','deelnemers'].forEach(t=>{
+    document.getElementById(`tab-${t}`).style.display=t===tab?'':'none';
+  });
+  document.querySelectorAll('.nav button').forEach(b=>{
+    b.classList.toggle('active',b.getAttribute('onclick').includes(`'${tab}'`));
+  });
+  if(tab==='uitslagen') renderUitslagen();
+  if(tab==='ranglijst') renderRanglijst();
+  if(tab==='deelnemers') renderDeelnemers();
+}
+
+function renderAll(){
+  renderRanglijst();
+  renderDeelnemers();
+}
+
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Init
+renderAll();
+</script>
+</body>
+</html>
